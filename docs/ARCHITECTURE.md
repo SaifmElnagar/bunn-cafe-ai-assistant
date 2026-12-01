@@ -10,40 +10,38 @@ Three diagrams, each followed by the code that implements it. Workflow names and
 ## 1. Customer order sequence
 
 ```mermaid
+%%{init: {"sequence": {"actorMargin": 30, "width": 120, "messageMargin": 30, "noteMargin": 8}}}%%
 sequenceDiagram
     autonumber
-    actor C as Customer (Telegram)
+    actor C as Customer
     participant TG as Bunn-Telegram
-    participant CO as Bunn-Core-Agent<br/>Bunn Coordinator
-    participant OA as Order_Agent
-    participant OR as Bunn-Tool-Orders
-    participant AT as Airtable<br/>(via Bunn-Pricing-Lookup)
-    participant PG as PostgreSQL<br/>schema bunn
-    participant ND as Bunn-Notification-Dispatcher<br/>+ Gmail
+    participant CO as Core-Agent<br/>(Coordinator →<br/>Order_Agent)
+    participant OR as Bunn-Tool-<br/>Orders
+    participant AT as Airtable
+    participant PG as PostgreSQL
+    participant ND as Dispatcher<br/>+ Gmail
 
-    C->>TG: "100 g of the second one, moka pot, Nasr City" (voice)
-    TG->>TG: Whisper transcript, register_inbound (dedupe), begin_turn
-    TG->>CO: Run Bunn Core (text + customer_id + turn_id)
-    CO->>OA: tool call: price and save this basket
-    OA->>OR: save_order_draft(items_json, fulfillment_json)
-    OR->>AT: live prices + delivery zones
-    AT-->>OR: Brazil Cerrado 250 g = 300 → 100 g = 135; Nasr City fee 45
-    OR->>PG: bunn.save_order_draft → DR-000001 rev 1 (nothing reserved)
-    CO-->>C: draft 135 + 45 = EGP 180 — "Say yes to confirm."
+    C->>TG: voice: "100 g of the<br/>second one,<br/>Nasr City"
+    TG->>CO: transcript,<br/>customer_id, turn_id
+    CO->>OR: save_order_draft
+    OR->>AT: live prices<br/>+ zones
+    AT-->>OR: 100 g = 135<br/>fee = 45
+    OR->>PG: save draft<br/>DR-000001
+    Note over PG: no stock change
+    CO-->>C: EGP 180.<br/>Say yes<br/>to confirm.
     C->>TG: "yes"
-    TG->>CO: Run Bunn Core (confirm_signal computed by code = YES)
-    CO->>OA: tool call: confirm the draft
-    OA->>OR: confirm_order_draft(draft_ref)
-    OR->>AT: re-price with live data
-    OR->>PG: bunn.confirm_order — ONE transaction
-    Note over PG: owner + revision + later turn + live price<br/>lock stock rows → insert order + items<br/>inventory −100 g → queue staff email
-    PG-->>OR: confirmed, order_ref BN-ORD-…
-    OR->>ND: Send Confirmation Email Now
-    ND->>PG: claim → Gmail send → mark sent
-    CO-->>C: "Confirmed. Order reference BN-ORD-…"
+    TG->>CO: confirm_signal<br/>= YES (code)
+    CO->>OR: confirm_order_draft
+    OR->>AT: re-price
+    OR->>PG: bunn.confirm_order
+    Note over PG: ONE transaction:<br/>checks, lock stock,<br/>order + items,<br/>stock −100 g,<br/>queue staff email
+    PG-->>OR: confirmed,<br/>BN-ORD-…
+    OR->>ND: send<br/>queued email
+    ND->>PG: mark sent
+    CO-->>C: Confirmed:<br/>BN-ORD-…
 ```
 
-The model chooses *which* tool to call and supplies only business arguments (`items_json`, `fulfillment_json`, `draft_ref`). The customer identity, conversation, turn and the confirmation signal are bound by the workflow, so the model cannot confirm for another customer or invent a "yes". Prices are computed in code from Airtable, never by the model. Stock changes only in step 15, inside one PostgreSQL transaction; email is queued in the same transaction and sent afterwards, so a Gmail outage cannot lose or duplicate an order.
+The model chooses *which* tool to call and supplies only business arguments (`items_json`, `fulfillment_json`, `draft_ref`). The customer identity, conversation, turn and the confirmation signal are bound by the workflow, so the model cannot confirm for another customer or invent a "yes". Prices are computed in code from Airtable, never by the model. Stock changes only in step 13 (`bunn.confirm_order`), inside one PostgreSQL transaction; email is queued in the same transaction and sent afterwards, so a Gmail outage cannot lose or duplicate an order.
 
 ## 2. RAG lifecycle
 

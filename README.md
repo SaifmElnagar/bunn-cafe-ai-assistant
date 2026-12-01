@@ -20,37 +20,38 @@ Follow this order node by node in the [**workflow gallery →**](docs/workflows/
 ## Architecture
 
 ```mermaid
-flowchart LR
-    PG[("PostgreSQL + pgvector<br/>orders · stock · bookings ·<br/>versioned knowledge · outbox")]
-    AT[("Airtable<br/>prices · delivery zones")]
-    U(["Customer<br/>Telegram"]) --> TG["Bunn-Telegram<br/>text · voice → Whisper · photo → label facts"]
+flowchart TB
+    U(["Customer in Telegram<br/>text · voice · photo"]) --> TG["Bunn-Telegram<br/>voice → Whisper · photo → label facts"]
     TG --> CO
-    subgraph CORE["Bunn-Core-Agent"]
+
+    subgraph CORE["Bunn-Core-Agent · 4 AI agents"]
         CO{{"Bunn Coordinator<br/>gpt-4.1 + Postgres memory"}}
-        CO --> PA["Product_and_Knowledge_Agent"]
+        CO --> PA["Product_and_<br/>Knowledge_Agent"]
         CO --> OA["Order_Agent"]
-        CO --> TA["Training_and_Booking_Agent"]
+        CO --> TA["Training_and_<br/>Booking_Agent"]
     end
-    PA --> CAT["Bunn-Tool-Catalog"]
-    PA --> KS["Bunn-Tool-Knowledge-Search"]
-    OA --> ORD["Bunn-Tool-Orders"]
-    TA --> TRN["Bunn-Tool-Training"]
+
+    subgraph TOOLS["Tool workflows · code + SQL, no AI"]
+        direction LR
+        CAT["Bunn-Tool-<br/>Catalog"]
+        KS["Bunn-Tool-<br/>Knowledge-Search"]
+        ORD["Bunn-Tool-<br/>Orders"]
+        TRN["Bunn-Tool-<br/>Training"]
+        SUP["Bunn-Tool-<br/>Support"]
+    end
+
+    PA --> CAT
+    PA --> KS
+    OA --> ORD
+    TA --> TRN
     TA --> KS
-    CO --> SUP["Bunn-Tool-Support"]
-    CAT --> PRI["Bunn-Pricing-Lookup"]
+    CO --> SUP
+
+    TOOLS ==> PG[("PostgreSQL + pgvector<br/>orders · stock · bookings<br/>versioned knowledge · email outbox")]
+    CAT --> PRI["Bunn-Pricing-Lookup"] --> AT[("Airtable<br/>live prices · delivery zones")]
     ORD --> PRI
-    PRI --> AT
-    CAT --> PG
-    ORD --> PG
-    TRN --> PG
-    SUP --> PG
-    KS --> PG
-    NO[("Notion<br/>4 shop guides")] --> NS["Bunn-Notion-Sync<br/>→ Bunn-Notion-Index-Page"]
-    NS --> PG
-    ORD --> ND["Bunn-Notification-Dispatcher"]
-    TRN --> ND
-    SUP --> ND
-    ND --> GM["Gmail → worker mailbox<br/>(+ receipt on request)"]
+    ORD --> ND["Bunn-Notification-<br/>Dispatcher"] --> GM(["Gmail → worker mailbox<br/>+ receipt on request"])
+    NO[("Notion<br/>4 shop guides")] --> NS["Bunn-Notion-Sync<br/>→ Bunn-Notion-Index-Page"] --> PG
 ```
 
 More diagrams (order sequence, RAG lifecycle, database relationships) with links straight into the SQL: [**docs/ARCHITECTURE.md**](docs/ARCHITECTURE.md).
