@@ -1,0 +1,194 @@
+{
+  "name": "Bunn-Tool-Catalog",
+  "id": "bunnWfCatalog001",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query",
+              "type": "string"
+            },
+            {
+              "name": "category",
+              "type": "string"
+            },
+            {
+              "name": "coffee_type",
+              "type": "string"
+            },
+            {
+              "name": "similar_to_json",
+              "type": "string"
+            },
+            {
+              "name": "skus_json",
+              "type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "99bad930-204c-4ee8-a9fb-fe4fd4617212",
+      "name": "Catalog Tool Input",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const i = $('Catalog Tool Input').first().json;\nconst parse = (s, d) => { if (!s) return d; if (typeof s === 'object') return s; try { return JSON.parse(s); } catch (e) { return d; } };\nconst p = {\n  query: String(i.query || '').slice(0, 300),\n  category: ['coffee', 'equipment'].includes(i.category) ? i.category : null,\n  coffee_type: ['single_origin', 'blend', 'spiced_blend', 'flavored'].includes(i.coffee_type) ? i.coffee_type : null,\n  similar_to: parse(i.similar_to_json, null),\n  skus: parse(i.skus_json, []),\n  limit: Math.min(Number(i.limit) || 8, 20),\n};\nreturn [{ json: { p } }];"
+      },
+      "id": "bbe6bb5b-8d39-4bba-ad5d-64bbab2aefc7",
+      "name": "Validate Search Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.catalog_search($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.p) ] }}"
+        }
+      },
+      "id": "02c09f15-bf25-45e5-a608-9590edab1c53",
+      "name": "Search Catalog & Stock (PostgreSQL)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bunnWfPricing001",
+          "mode": "list",
+          "cachedResultName": "Bunn-Pricing-Lookup",
+          "cachedResultUrl": "/workflow/bunnWfPricing001"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "purpose": "catalog"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "911d37b1-6634-470c-af0d-e1043ac69b72",
+      "name": "Get Live Prices (Airtable)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = $('Search Catalog & Stock (PostgreSQL)').first().json.r.products;\nconst book = $('Get Live Prices (Airtable)').first().json;\nconst out = products.map((pr) => {\n  const p = book.prices[pr.sku];\n  let live_prices = null;\n  if (p && p.unit) live_prices = { unit_price_egp: p.unit.price };\n  else if (p) {\n    live_prices = {};\n    for (const [g, v] of Object.entries(p.standard)) live_prices[g === '1000' ? '1 kg' : `${g} g`] = v.price;\n    if (p.custom && p.standard[p.custom.base_grams]) {\n      const base = p.standard[p.custom.base_grams];\n      const ex = Math.ceil(Math.round((base.price / p.custom.base_grams) * 100 * (1 + p.custom.markup_pct / 100) * 100) / 100 / p.custom.round_to) * p.custom.round_to;\n      live_prices.custom_weight_rule = `${p.custom.min_grams}-${p.custom.max_grams} g in ${p.custom.step_grams} g steps: ${base.price} / ${p.custom.base_grams} g per gram + ${p.custom.markup_pct}%, rounded up to EGP ${p.custom.round_to}`;\n      live_prices.example_100g_egp = ex;\n    }\n  }\n  return { ...pr, live_prices: live_prices || 'price not listed in Airtable — do not sell' };\n});\nreturn [{ json: { products: out, prices_source: 'Airtable ProductPrices (live)', stock_source: 'PostgreSQL inventory (live)' } }];"
+      },
+      "id": "a5a95a21-b83b-4ed9-aefa-a8731269ad74",
+      "name": "Attach Live Prices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Catalog Tool Input": {
+      "main": [
+        [
+          {
+            "node": "Validate Search Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Search Input": {
+      "main": [
+        [
+          {
+            "node": "Search Catalog & Stock (PostgreSQL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Catalog & Stock (PostgreSQL)": {
+      "main": [
+        [
+          {
+            "node": "Get Live Prices (Airtable)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Live Prices (Airtable)": {
+      "main": [
+        [
+          {
+            "node": "Attach Live Prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Catalog search with live stock (PostgreSQL) and live prices (Airtable)."
+  },
+  "tags": []
+}

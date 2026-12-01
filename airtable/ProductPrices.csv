@@ -1,0 +1,33 @@
+PriceKey,SKU,ProductName,PriceType,Grams,PriceEGP,BaseGrams,MarkupPct,RoundUpToEGP,MinGrams,MaxGrams,StepGrams,Active,Notes
+BUNN-HB-250,BUNN-HB,House Blend,standard_weight,250,280,,,,,,,true,
+BUNN-HB-500,BUNN-HB,House Blend,standard_weight,500,540,,,,,,,true,
+BUNN-HB-1000,BUNN-HB,House Blend,standard_weight,1000,1040,,,,,,,true,
+BUNN-HB-CUSTOM,BUNN-HB,House Blend,custom_weight_rule,,,250,10,5,100,2000,50,true,Custom price = ceil((250 g price / 250) x grams x 1.10 / 5) x 5
+BUNN-COL-HUI-250,BUNN-COL-HUI,Colombia Huila,standard_weight,250,340,,,,,,,true,
+BUNN-COL-HUI-500,BUNN-COL-HUI,Colombia Huila,standard_weight,500,660,,,,,,,true,
+BUNN-COL-HUI-1000,BUNN-COL-HUI,Colombia Huila,standard_weight,1000,1280,,,,,,,true,
+BUNN-COL-HUI-CUSTOM,BUNN-COL-HUI,Colombia Huila,custom_weight_rule,,,250,10,5,100,2000,50,true,Custom price = ceil((250 g price / 250) x grams x 1.10 / 5) x 5
+BUNN-BRA-CER-250,BUNN-BRA-CER,Brazil Cerrado,standard_weight,250,300,,,,,,,true,
+BUNN-BRA-CER-500,BUNN-BRA-CER,Brazil Cerrado,standard_weight,500,580,,,,,,,true,
+BUNN-BRA-CER-1000,BUNN-BRA-CER,Brazil Cerrado,standard_weight,1000,1120,,,,,,,true,
+BUNN-BRA-CER-CUSTOM,BUNN-BRA-CER,Brazil Cerrado,custom_weight_rule,,,250,10,5,100,2000,50,true,Custom price = ceil((250 g price / 250) x grams x 1.10 / 5) x 5
+BUNN-ETH-YRG-250,BUNN-ETH-YRG,Ethiopia Yirgacheffe,standard_weight,250,380,,,,,,,true,
+BUNN-ETH-YRG-500,BUNN-ETH-YRG,Ethiopia Yirgacheffe,standard_weight,500,740,,,,,,,true,
+BUNN-ETH-YRG-1000,BUNN-ETH-YRG,Ethiopia Yirgacheffe,standard_weight,1000,1440,,,,,,,true,
+BUNN-ETH-YRG-CUSTOM,BUNN-ETH-YRG,Ethiopia Yirgacheffe,custom_weight_rule,,,250,10,5,100,2000,50,true,Custom price = ceil((250 g price / 250) x grams x 1.10 / 5) x 5
+BUNN-GUA-HUE-250,BUNN-GUA-HUE,Guatemala Huehuetenango,standard_weight,250,360,,,,,,,true,Sold out in inventory (PostgreSQL)
+BUNN-GUA-HUE-500,BUNN-GUA-HUE,Guatemala Huehuetenango,standard_weight,500,700,,,,,,,true,
+BUNN-GUA-HUE-1000,BUNN-GUA-HUE,Guatemala Huehuetenango,standard_weight,1000,1360,,,,,,,true,
+BUNN-GUA-HUE-CUSTOM,BUNN-GUA-HUE,Guatemala Huehuetenango,custom_weight_rule,,,250,10,5,100,2000,50,true,Custom price = ceil((250 g price / 250) x grams x 1.10 / 5) x 5
+BUNN-SPC-CARD-250,BUNN-SPC-CARD,Cardamom Spiced Blend,standard_weight,250,300,,,,,,,true,
+BUNN-SPC-CARD-500,BUNN-SPC-CARD,Cardamom Spiced Blend,standard_weight,500,580,,,,,,,true,
+BUNN-SPC-CARD-1000,BUNN-SPC-CARD,Cardamom Spiced Blend,standard_weight,1000,1120,,,,,,,true,
+BUNN-SPC-CARD-CUSTOM,BUNN-SPC-CARD,Cardamom Spiced Blend,custom_weight_rule,,,250,10,5,100,2000,50,true,Custom price = ceil((250 g price / 250) x grams x 1.10 / 5) x 5
+BUNN-FLV-HZCH-250,BUNN-FLV-HZCH,Hazelnut Chocolate Flavoured Coffee,standard_weight,250,290,,,,,,,true,
+BUNN-FLV-HZCH-500,BUNN-FLV-HZCH,Hazelnut Chocolate Flavoured Coffee,standard_weight,500,560,,,,,,,true,
+BUNN-FLV-HZCH-1000,BUNN-FLV-HZCH,Hazelnut Chocolate Flavoured Coffee,standard_weight,1000,1080,,,,,,,true,
+BUNN-FLV-HZCH-CUSTOM,BUNN-FLV-HZCH,Hazelnut Chocolate Flavoured Coffee,custom_weight_rule,,,250,10,5,100,2000,50,true,Custom price = ceil((250 g price / 250) x grams x 1.10 / 5) x 5
+BUNN-EQ-MOKA3-UNIT,BUNN-EQ-MOKA3,Moka Pot 3-Cup (aluminium),unit,,950,,,,,,,true,
+BUNN-EQ-MOKA6-UNIT,BUNN-EQ-MOKA6,Moka Pot 6-Cup (stainless steel),unit,,1250,,,,,,,true,
+BUNN-EQ-GRIND-HAND-UNIT,BUNN-EQ-GRIND-HAND,Hand Grinder (conical burr),unit,,1850,,,,,,,true,
+BUNN-EQ-FILTER-V60-100-UNIT,BUNN-EQ-FILTER-V60-100,V60 Paper Filters size 02 (100 pcs),unit,,220,,,,,,,true,

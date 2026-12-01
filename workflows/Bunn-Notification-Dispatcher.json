@@ -1,0 +1,678 @@
+{
+  "name": "Bunn-Notification-Dispatcher",
+  "id": "bunnWfNotify0001",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Notification outbox\nTransactions only **queue** an email (unique `event_key`) inside the same DB transaction. This workflow delivers it.\n\n- Gmail failure → row `failed`, retried later with backoff. The sale/booking is never touched.\n- Row stuck in `sending` (crash after send) → **ambiguous**: we search Gmail *Sent* for the message token before resending.\n- Demo switches: `bunn.settings.simulate_email_failure` / `simulate_email_ambiguous`.",
+        "height": 280,
+        "width": 620,
+        "color": 5
+      },
+      "id": "1f23a244-3252-4b21-a0ed-4ca4435237a1",
+      "name": "Note: outbox",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -330
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "event_key",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "e54ab809-a914-4df7-ae35-7a41cbbe9f01",
+      "name": "When Called: Send Event Email",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "cc20930a-416f-401e-abd5-569d542103d8",
+      "name": "Every 5 Minutes: Retry Due Emails",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r FROM bunn.claim_notifications($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ event_key: $json.event_key || null, limit: 20 }) ] }}"
+        }
+      },
+      "id": "9f3a467a-ee1d-421f-a8c4-afc706b13fe4",
+      "name": "Claim Due Notifications",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        100
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5585ce40-8b44-4318-abdd-86a1b49347e1",
+              "leftValue": "={{ !!($json.r && $json.r.id) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "78a5ca1c-b0e3-4d0f-a908-f0aa14a7e56d",
+      "name": "Anything Claimed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "f7cd9e60-a706-4b3f-a3e6-e05a199ef757",
+      "name": "Loop Each Email",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4b6dd9a2-c873-44a1-afe1-9e9e492bb53a",
+              "leftValue": "={{ $json.r.was_ambiguous }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "298915ce-da6c-4cee-a39e-6de54955c35e",
+      "name": "Previous Attempt Ambiguous?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "simple": true,
+        "filters": {
+          "q": "=in:sent {{ $json.r.search_token }}",
+          "includeSpamTrash": false
+        },
+        "options": {}
+      },
+      "id": "6e358a8d-42e1-417d-a282-fdcf7936fd87",
+      "name": "Gmail: Search Sent For Token",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        -60
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Gmail search returns a message if an email carrying this token was already sent (ambiguous earlier attempt)\nconst found = !!($json && $json.id);\nreturn { json: { found_in_sent: found, provider_message_id: found ? $json.id : null } };"
+      },
+      "id": "6c216baa-c273-4ac3-a1c5-f847c5e79944",
+      "name": "Check Sent Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "902873b4-2742-490c-a3d1-d46f5eea4521",
+              "leftValue": "={{ $json.found_in_sent }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c0cf3c97-5b13-4b24-a598-1d25248ddda7",
+      "name": "Already In Sent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1560,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8ce9ed5c-684e-49a2-aa00-a3b3e0326cea",
+              "leftValue": "={{ $('Loop Each Email').item.json.r.simulate_failure }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f627ec89-5eac-4e52-acee-7961c074ebf3",
+      "name": "Demo: Simulated Gmail Outage?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Loop Each Email').item.json.r.recipient }}",
+        "subject": "={{ $('Loop Each Email').item.json.r.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Loop Each Email').item.json.r.body }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Bunn Specialty Coffee"
+        }
+      },
+      "id": "c8ecfcc0-d346-410d-aed8-1de4dd737c71",
+      "name": "Gmail: Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1560,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0936963d-3f27-478b-a512-f304f615c36e",
+              "leftValue": "={{ $('Loop Each Email').item.json.r.simulate_ambiguous }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f3adf04e-bcf9-429c-a7b0-c41a98991b5c",
+      "name": "Demo: Crash After Send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1780,
+        220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "167aed76-4e2b-4c09-a623-3e4ee92da182",
+      "name": "Leave As \"sending\" (crash simulation)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.mark_notification($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ id: $('Loop Each Email').item.json.r.id, claim_token: $('Loop Each Email').item.json.r.claim_token, outcome: 'sent', provider_message_id: $json.id || null }) ] }}"
+        }
+      },
+      "id": "2173d39d-5859-4e3f-a281-1318f527dd77",
+      "name": "Mark Sent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.mark_notification($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ id: $('Loop Each Email').item.json.r.id, claim_token: $('Loop Each Email').item.json.r.claim_token, outcome: 'sent', provider_message_id: $json.provider_message_id }) ] }}"
+        }
+      },
+      "id": "a15c9177-53f5-49e1-ac0e-50f269aa2b2c",
+      "name": "Mark Sent (found in Gmail Sent)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1780,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.mark_notification($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ id: $('Loop Each Email').item.json.r.id, claim_token: $('Loop Each Email').item.json.r.claim_token, outcome: 'failed', error: 'Simulated Gmail outage (bunn.settings.simulate_email_failure = true)' }) ] }}"
+        }
+      },
+      "id": "e13a0027-ed5b-41d2-aac7-eb8544f6bfe4",
+      "name": "Mark Failed (simulated outage)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1560,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.mark_notification($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ id: $('Loop Each Email').item.json.r.id, claim_token: $('Loop Each Email').item.json.r.claim_token, outcome: 'failed', error: String(($json.error && ($json.error.message || $json.error)) || 'Gmail send failed') }) ] }}"
+        }
+      },
+      "id": "512927f2-e095-423a-adcf-a03b7075bdf8",
+      "name": "Mark Failed (Gmail error)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1780,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.notification_status($1::jsonb) AS status;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ event_key: $('When Called: Send Event Email').isExecuted ? $('When Called: Send Event Email').first().json.event_key : null }) ] }}"
+        }
+      },
+      "id": "fbb59e33-8869-47bd-a04a-768627346e9b",
+      "name": "Report Notification Status",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        420
+      ],
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "When Called: Send Event Email": {
+      "main": [
+        [
+          {
+            "node": "Claim Due Notifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 5 Minutes: Retry Due Emails": {
+      "main": [
+        [
+          {
+            "node": "Claim Due Notifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Due Notifications": {
+      "main": [
+        [
+          {
+            "node": "Anything Claimed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything Claimed?": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Notification Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Each Email": {
+      "main": [
+        [
+          {
+            "node": "Report Notification Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Previous Attempt Ambiguous?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Previous Attempt Ambiguous?": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Search Sent For Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Demo: Simulated Gmail Outage?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Search Sent For Token": {
+      "main": [
+        [
+          {
+            "node": "Check Sent Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Sent Result": {
+      "main": [
+        [
+          {
+            "node": "Already In Sent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already In Sent?": {
+      "main": [
+        [
+          {
+            "node": "Mark Sent (found in Gmail Sent)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Demo: Simulated Gmail Outage?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo: Simulated Gmail Outage?": {
+      "main": [
+        [
+          {
+            "node": "Mark Failed (simulated outage)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Send Email": {
+      "main": [
+        [
+          {
+            "node": "Demo: Crash After Send?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed (Gmail error)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo: Crash After Send?": {
+      "main": [
+        [
+          {
+            "node": "Leave As \"sending\" (crash simulation)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Sent": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Sent (found in Gmail Sent)": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Failed (simulated outage)": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Failed (Gmail error)": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leave As \"sending\" (crash simulation)": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Delivers queued emails from bunn.notification_outbox via Gmail, with retry and ambiguous-send detection."
+  },
+  "tags": []
+}

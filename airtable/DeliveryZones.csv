@@ -1,0 +1,10 @@
+ZoneKey,Neighborhood,Aliases,FeeEGP,ETA,ServingBranch,Active,Notes
+ZONE-NASR,Nasr City,"nasr city, madinet nasr, nasr",45,60–90 min,BR-HEL,true,
+ZONE-HELIO,Heliopolis,"heliopolis, masr el gedida, korba, el korba",35,45–60 min,BR-HEL,true,
+ZONE-NEWCAIRO,New Cairo,"new cairo, fifth settlement, tagamoa, el tagamoa",60,90–120 min,BR-HEL,true,
+ZONE-ZAMALEK,Zamalek,"zamalek",30,30–45 min,BR-ZAM,true,
+ZONE-DOKKI,Dokki,"dokki, el dokki",40,45–60 min,BR-ZAM,true,
+ZONE-MOHAND,Mohandessin,"mohandessin, mohandeseen, el mohandessin",40,45–60 min,BR-ZAM,true,
+ZONE-MAADI,Maadi,"maadi, el maadi",55,75–100 min,BR-ZAM,true,
+ZONE-DOWNTOWN,Downtown,"downtown, wust el balad, wust el-balad, tahrir",35,40–60 min,BR-ZAM,true,
+ZONE-OCTOBER,6th of October,"6th of october, october, 6 october",0,,BR-ZAM,false,Not covered in V1 — offer branch pickup

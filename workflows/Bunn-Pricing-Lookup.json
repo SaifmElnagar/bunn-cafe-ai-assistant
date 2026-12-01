@@ -1,0 +1,165 @@
+{
+  "name": "Bunn-Pricing-Lookup",
+  "id": "bunnWfPricing001",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Live prices (Airtable)\nSet your **Base ID** (appXXXX) in both Airtable nodes. Tables are addressed by name: `ProductPrices`, `DeliveryZones`.\n\nThis is the **only** place prices and delivery fees are read. Orders, quotes and the catalog all call this workflow, so a price edit in Airtable is live on the next message.",
+        "height": 220,
+        "width": 520,
+        "color": 5
+      },
+      "id": "07662f4b-812f-427f-a179-9b0694830317",
+      "name": "Note: Airtable",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "purpose",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "f0a65799-d2b4-440e-a940-9b8ed61e47b2",
+      "name": "When Called: Get Live Prices",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ProductPrices"
+        },
+        "filterByFormula": "",
+        "returnAll": true,
+        "options": {},
+        "sort": {}
+      },
+      "id": "4a65e635-e856-4dbe-ad5a-a1cd6ad45ed6",
+      "name": "Airtable: ProductPrices",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        0
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "DeliveryZones"
+        },
+        "filterByFormula": "",
+        "returnAll": true,
+        "options": {},
+        "sort": {}
+      },
+      "id": "8219c8ed-78fc-46f7-abe5-3a0283d505bc",
+      "name": "Airtable: DeliveryZones",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds one price book from the two Airtable tables. Airtable is the source of truth for prices and fees.\nconst truthy = (v) => v === true || ['true', 'yes', '1', 'checked'].includes(String(v ?? '').trim().toLowerCase());\nconst num = (v) => (v === '' || v === null || v === undefined ? null : Number(v));\nconst fieldsOf = (j) => j.fields ?? j;\nconst prices = {};\nconst problems = [];\nfor (const item of $('Airtable: ProductPrices').all()) {\n  const f = fieldsOf(item.json);\n  if (!f.SKU || !truthy(f.Active)) continue;\n  const sku = String(f.SKU).trim().toUpperCase();\n  const p = (prices[sku] ??= { sku, name: f.ProductName, standard: {}, unit: null, custom: null });\n  const type = String(f.PriceType || '').trim();\n  if (type === 'standard_weight') p.standard[num(f.Grams)] = { price: num(f.PriceEGP), key: f.PriceKey, airtable_id: item.json.id };\n  else if (type === 'unit') p.unit = { price: num(f.PriceEGP), key: f.PriceKey, airtable_id: item.json.id };\n  else if (type === 'custom_weight_rule') p.custom = {\n    key: f.PriceKey, base_grams: num(f.BaseGrams), markup_pct: num(f.MarkupPct) ?? 0, round_to: num(f.RoundUpToEGP) || 1,\n    min_grams: num(f.MinGrams) ?? 100, max_grams: num(f.MaxGrams) ?? 2000, step_grams: num(f.StepGrams) ?? 50, rule_text: f.Notes || '',\n  };\n  else problems.push(`Unknown PriceType \"${type}\" on ${f.PriceKey}`);\n}\nconst zones = $('Airtable: DeliveryZones').all().map((i) => fieldsOf(i.json)).filter((z) => z.Neighborhood).map((z) => ({\n  key: z.ZoneKey, neighborhood: z.Neighborhood, fee_egp: num(z.FeeEGP), eta: z.ETA || '', serving_branch: z.ServingBranch,\n  active: truthy(z.Active),\n  aliases: String(z.Aliases || '').split(',').map((a) => a.trim().toLowerCase()).filter(Boolean),\n}));\nreturn [{ json: { source: 'airtable', fetched_at: new Date().toISOString(), prices, zones, problems } }];"
+      },
+      "id": "e6621b5a-bdd1-438f-a2f4-caf517449314",
+      "name": "Build Price Book",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When Called: Get Live Prices": {
+      "main": [
+        [
+          {
+            "node": "Airtable: ProductPrices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: ProductPrices": {
+      "main": [
+        [
+          {
+            "node": "Airtable: DeliveryZones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: DeliveryZones": {
+      "main": [
+        [
+          {
+            "node": "Build Price Book",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Reads live prices and delivery zones from Airtable and returns one price book."
+  },
+  "tags": []
+}

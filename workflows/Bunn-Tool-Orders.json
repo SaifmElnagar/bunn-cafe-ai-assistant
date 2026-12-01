@@ -1,0 +1,696 @@
+{
+  "name": "Bunn-Tool-Orders",
+  "id": "bunnWfOrders0001",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Orders — what the model can and cannot do\n- `customer_id`, `conversation_id`, `turn_id`, `confirm_signal` are bound by the Core workflow, never by the model.\n- Prices are computed here from Airtable, never by the model.\n- `bunn.confirm_order()` re-checks: owner, exact revision, confirmation in a **later** turn, live price fingerprint, stock (row locks), idempotency key.\n- Email is queued in the same transaction and delivered afterwards; a Gmail problem cannot undo the order.",
+        "height": 280,
+        "width": 640,
+        "color": 5
+      },
+      "id": "c64f8802-64af-41ea-adfc-7cbe065c549e",
+      "name": "Note: orders",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action",
+              "type": "string"
+            },
+            {
+              "name": "customer_id",
+              "type": "string"
+            },
+            {
+              "name": "conversation_id",
+              "type": "string"
+            },
+            {
+              "name": "turn_id",
+              "type": "number"
+            },
+            {
+              "name": "confirm_signal",
+              "type": "boolean"
+            },
+            {
+              "name": "neighborhood",
+              "type": "string"
+            },
+            {
+              "name": "items_json",
+              "type": "string"
+            },
+            {
+              "name": "fulfillment_json",
+              "type": "string"
+            },
+            {
+              "name": "notify_email",
+              "type": "string"
+            },
+            {
+              "name": "draft_ref",
+              "type": "string"
+            },
+            {
+              "name": "draft_revision",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "e517adf4-8648-4557-adb1-ad8da678b16f",
+      "name": "Order Tool Input",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bunnWfPricing001",
+          "mode": "list",
+          "cachedResultName": "Bunn-Pricing-Lookup",
+          "cachedResultUrl": "/workflow/bunnWfPricing001"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "purpose": "orders"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0b4385d5-0110-4a83-a188-2345f42d9432",
+      "name": "Get Live Prices & Zones (Airtable)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f01c8cbb-1f7f-46f2-aaa6-4fc61f92d8de",
+                    "leftValue": "={{ $('Order Tool Input').first().json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "check_delivery_zone"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "check_delivery_zone"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c7847267-0616-4159-a630-f68d55bcebfa",
+                    "leftValue": "={{ $('Order Tool Input').first().json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "save_order_draft"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "save_order_draft"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2a24c6af-b266-4a15-a66e-c8f43607a7f8",
+                    "leftValue": "={{ $('Order Tool Input').first().json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "confirm_order_draft"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirm_order_draft"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3f129fa1-c9f9-4e36-a410-38341e14ecda",
+      "name": "Route Order Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Order Tool Input').first().json;\nconst book = $('Get Live Prices & Zones (Airtable)').first().json;\nconst want = String(input.neighborhood || '').trim().toLowerCase().replace(/^el[\\s-]+/, '');\nconst z = book.zones.find((x) => x.neighborhood.toLowerCase() === want || x.aliases.includes(want));\nconst pickup = [{ branch_code: 'BR-ZAM', name: 'Bunn Zamalek', address: '14 Brazil Street, Zamalek' },\n  { branch_code: 'BR-HEL', name: 'Bunn Heliopolis', address: '7 Baghdad Street, Korba, Heliopolis' }];\nif (!z || !z.active) {\n  return [{ json: { covered: false, neighborhood: input.neighborhood, pickup_branches: pickup,\n    covered_neighborhoods: book.zones.filter((x) => x.active).map((x) => x.neighborhood),\n    next_step: 'Tell the customer delivery is not available there and offer pickup at a branch.' } }];\n}\nreturn [{ json: { covered: true, neighborhood: z.neighborhood, delivery_fee_egp: z.fee_egp, eta: z.eta, serving_branch: z.serving_branch,\n  payment: 'Pay on delivery (cash or card)', source: 'Airtable DeliveryZones (live)',\n  next_step: 'Coverage confirmed. Now ask for the full delivery address (street, building, floor/apartment).' } }];"
+      },
+      "id": "acf7a991-8da8-45df-af09-6fe1b58a4e5f",
+      "name": "Match Delivery Zone",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function computeQuote(requests, book) {\n  const GRINDS = ['whole_bean', 'espresso', 'moka_pot', 'turkish', 'v60_pour_over', 'french_press', 'drip_machine'];\n  const BRANCHES = { 'BR-ZAM': 'Bunn Zamalek', 'BR-HEL': 'Bunn Heliopolis' };\n  const errors = [];\n  const fp = [];\n  const lines = [];\n  const items = Array.isArray(requests.items) ? requests.items : [];\n  if (items.length === 0) errors.push('items must be a non-empty JSON array');\n  if (items.length > 10) errors.push('at most 10 lines per order');\n  items.slice(0, 10).forEach((it, idx) => {\n    const n = idx + 1;\n    const sku = String(it.sku || '').trim().toUpperCase();\n    const p = book.prices[sku];\n    if (!p) { errors.push(`line ${n}: unknown or inactive SKU \"${sku}\"`); return; }\n    const qty = Number(it.quantity ?? 1);\n    if (!Number.isInteger(qty) || qty < 1 || qty > 20) { errors.push(`line ${n}: quantity must be a whole number 1-20`); return; }\n    if (p.unit) {\n      lines.push({ sku, name: p.name, category: 'equipment', size_label: 'unit', grams: null, quantity: qty, grind: null,\n        unit_price_egp: p.unit.price, line_total_egp: p.unit.price * qty, price_key: p.unit.key });\n      fp.push(`${p.unit.key}:${p.unit.price}`);\n      return;\n    }\n    const grams = Number(it.grams);\n    if (!Number.isFinite(grams) || grams <= 0) { errors.push(`line ${n}: grams is required for coffee (250, 500, 1000 or a custom weight)`); return; }\n    const grind = String(it.grind || '').trim().toLowerCase();\n    if (!GRINDS.includes(grind)) { errors.push(`line ${n}: grind must be one of ${GRINDS.join(', ')}`); return; }\n    if (sku === 'BUNN-SPC-CARD' && grind === 'whole_bean') { errors.push(`line ${n}: the Cardamom Spiced Blend is only sold ground`); return; }\n    let unit; let key; let label; let rule = null;\n    if (p.standard[grams]) {\n      unit = p.standard[grams].price; key = p.standard[grams].key; label = grams === 1000 ? '1 kg' : `${grams} g`;\n    } else {\n      const c = p.custom;\n      if (!c) { errors.push(`line ${n}: ${p.name} has no custom-weight rule`); return; }\n      if (grams < c.min_grams || grams > c.max_grams || grams % c.step_grams !== 0) {\n        errors.push(`line ${n}: custom weight must be ${c.min_grams}-${c.max_grams} g in ${c.step_grams} g steps`); return;\n      }\n      const base = p.standard[c.base_grams];\n      if (!base) { errors.push(`line ${n}: base price for ${c.base_grams} g missing`); return; }\n      const raw = Math.round((base.price / c.base_grams) * grams * (1 + c.markup_pct / 100) * 100) / 100;\n      unit = Math.ceil(raw / c.round_to) * c.round_to;\n      key = c.key; label = `${grams} g (custom)`;\n      rule = { base_price_key: base.key, base_price_egp: base.price, base_grams: c.base_grams, markup_pct: c.markup_pct,\n        round_up_to_egp: c.round_to, unrounded_egp: raw,\n        formula: `ceil((${base.price} / ${c.base_grams}) x ${grams} x ${1 + c.markup_pct / 100} / ${c.round_to}) x ${c.round_to} = ${unit}` };\n      fp.push(`${base.key}:${base.price}`);\n    }\n    fp.push(`${key}:${unit}`);\n    lines.push({ sku, name: p.name, category: 'coffee', size_label: label, grams, quantity: qty, grind, unit_price_egp: unit,\n      line_total_egp: unit * qty, price_key: key, custom_rule: rule });\n  });\n\n  const f = requests.fulfillment || {};\n  const method = String(f.method || '').toLowerCase();\n  let fulfillment = null; let fee = 0; let zoneProblem = null;\n  if (method === 'pickup') {\n    const b = String(f.branch_code || '').toUpperCase();\n    if (!BRANCHES[b]) errors.push('pickup needs branch_code BR-ZAM (Bunn Zamalek) or BR-HEL (Bunn Heliopolis)');\n    else { fulfillment = { method, branch_code: b, branch_name: BRANCHES[b], neighborhood: null, address: null, eta: null }; fp.push('PICKUP:0'); }\n  } else if (method === 'delivery') {\n    const want = String(f.neighborhood || '').trim().toLowerCase().replace(/^el[\\s-]+/, '');\n    const z = book.zones.find((x) => x.neighborhood.toLowerCase() === want || x.aliases.includes(want));\n    if (!z || !z.active) {\n      zoneProblem = { code: 'zone_not_covered', neighborhood: f.neighborhood, pickup_branches: BRANCHES };\n      errors.push(`delivery is not available to \"${f.neighborhood || '(missing neighborhood)'}\"; offer branch pickup`);\n    } else {\n      fee = z.fee_egp;\n      fulfillment = { method, branch_code: z.serving_branch, branch_name: BRANCHES[z.serving_branch], neighborhood: z.neighborhood,\n        address: String(f.address || '').trim() || null, eta: z.eta, zone_key: z.key };\n      fp.push(`${z.key}:${z.fee_egp}`);\n    }\n  } else {\n    errors.push('fulfillment.method must be \"pickup\" or \"delivery\"');\n  }\n  if (errors.length) return { ok: false, errors, zone_problem: zoneProblem };\n  const subtotal = lines.reduce((s, l) => s + l.line_total_egp, 0);\n  return { ok: true, quote: {\n    currency: 'EGP', lines, subtotal_egp: subtotal, delivery_fee_egp: fee, total_egp: subtotal + fee, fulfillment,\n    payment: method === 'delivery' ? 'Pay on delivery (cash or card)' : 'Pay on pickup (cash or card)',\n    requests: { items, fulfillment: f }, price_fingerprint: fp.join('|'), priced_at: new Date().toISOString(), price_source: 'airtable',\n  } };\n}\n\nconst input = $('Order Tool Input').first().json;\nconst book = $('Get Live Prices & Zones (Airtable)').first().json;\nconst parse = (s, fallback) => { if (s === null || s === undefined || s === '') return fallback; if (typeof s === 'object') return s; try { return JSON.parse(s); } catch (e) { return undefined; } };\nconst items = parse(input.items_json, []);\nconst fulfillment = parse(input.fulfillment_json, {});\nif (items === undefined || fulfillment === undefined) {\n  return [{ json: { ok: false, errors: ['items_json and fulfillment_json must be valid JSON'] } }];\n}\nreturn [{ json: computeQuote({ items, fulfillment }, book) }];"
+      },
+      "id": "da354062-6c76-4e87-ab56-5e80ee6d1bab",
+      "name": "Compute Quote From Live Prices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "eb858066-7c5d-4aec-a560-9f37d9f518ca",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "710496bf-ea0e-4215-ae2e-e584577d972e",
+      "name": "Quote Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.save_order_draft($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ customer_id: $('Order Tool Input').first().json.customer_id, conversation_id: $('Order Tool Input').first().json.conversation_id, turn_id: $('Order Tool Input').first().json.turn_id, quote: $json.quote, notify_email: $('Order Tool Input').first().json.notify_email || null, expected_revision: $('Order Tool Input').first().json.draft_revision || null }) ] }}"
+        }
+      },
+      "id": "5c79cdbe-7cba-4a4f-aae5-3bb9bc5baaa3",
+      "name": "Save Draft (PostgreSQL)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1140,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $json.r;\nreturn [{ json: { tool: 'save_order_draft', ...r } }];"
+      },
+      "id": "3469c2ec-8537-4cf2-a39c-ad47e26480c9",
+      "name": "Format Draft Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({ tool: \"save_order_draft\", status: \"invalid\", errors: $json.errors, zone_problem: $json.zone_problem || null }) }}",
+        "options": {}
+      },
+      "id": "1a2d725f-4e5b-442c-a3d8-e937e29c417a",
+      "name": "Return Quote Errors",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1140,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.get_owned_draft($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ customer_id: $('Order Tool Input').first().json.customer_id, draft_ref: $('Order Tool Input').first().json.draft_ref }) ] }}"
+        }
+      },
+      "id": "715a9ae7-8d1e-42cc-a256-030a914f2c61",
+      "name": "Load Owned Draft",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        700,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function computeQuote(requests, book) {\n  const GRINDS = ['whole_bean', 'espresso', 'moka_pot', 'turkish', 'v60_pour_over', 'french_press', 'drip_machine'];\n  const BRANCHES = { 'BR-ZAM': 'Bunn Zamalek', 'BR-HEL': 'Bunn Heliopolis' };\n  const errors = [];\n  const fp = [];\n  const lines = [];\n  const items = Array.isArray(requests.items) ? requests.items : [];\n  if (items.length === 0) errors.push('items must be a non-empty JSON array');\n  if (items.length > 10) errors.push('at most 10 lines per order');\n  items.slice(0, 10).forEach((it, idx) => {\n    const n = idx + 1;\n    const sku = String(it.sku || '').trim().toUpperCase();\n    const p = book.prices[sku];\n    if (!p) { errors.push(`line ${n}: unknown or inactive SKU \"${sku}\"`); return; }\n    const qty = Number(it.quantity ?? 1);\n    if (!Number.isInteger(qty) || qty < 1 || qty > 20) { errors.push(`line ${n}: quantity must be a whole number 1-20`); return; }\n    if (p.unit) {\n      lines.push({ sku, name: p.name, category: 'equipment', size_label: 'unit', grams: null, quantity: qty, grind: null,\n        unit_price_egp: p.unit.price, line_total_egp: p.unit.price * qty, price_key: p.unit.key });\n      fp.push(`${p.unit.key}:${p.unit.price}`);\n      return;\n    }\n    const grams = Number(it.grams);\n    if (!Number.isFinite(grams) || grams <= 0) { errors.push(`line ${n}: grams is required for coffee (250, 500, 1000 or a custom weight)`); return; }\n    const grind = String(it.grind || '').trim().toLowerCase();\n    if (!GRINDS.includes(grind)) { errors.push(`line ${n}: grind must be one of ${GRINDS.join(', ')}`); return; }\n    if (sku === 'BUNN-SPC-CARD' && grind === 'whole_bean') { errors.push(`line ${n}: the Cardamom Spiced Blend is only sold ground`); return; }\n    let unit; let key; let label; let rule = null;\n    if (p.standard[grams]) {\n      unit = p.standard[grams].price; key = p.standard[grams].key; label = grams === 1000 ? '1 kg' : `${grams} g`;\n    } else {\n      const c = p.custom;\n      if (!c) { errors.push(`line ${n}: ${p.name} has no custom-weight rule`); return; }\n      if (grams < c.min_grams || grams > c.max_grams || grams % c.step_grams !== 0) {\n        errors.push(`line ${n}: custom weight must be ${c.min_grams}-${c.max_grams} g in ${c.step_grams} g steps`); return;\n      }\n      const base = p.standard[c.base_grams];\n      if (!base) { errors.push(`line ${n}: base price for ${c.base_grams} g missing`); return; }\n      const raw = Math.round((base.price / c.base_grams) * grams * (1 + c.markup_pct / 100) * 100) / 100;\n      unit = Math.ceil(raw / c.round_to) * c.round_to;\n      key = c.key; label = `${grams} g (custom)`;\n      rule = { base_price_key: base.key, base_price_egp: base.price, base_grams: c.base_grams, markup_pct: c.markup_pct,\n        round_up_to_egp: c.round_to, unrounded_egp: raw,\n        formula: `ceil((${base.price} / ${c.base_grams}) x ${grams} x ${1 + c.markup_pct / 100} / ${c.round_to}) x ${c.round_to} = ${unit}` };\n      fp.push(`${base.key}:${base.price}`);\n    }\n    fp.push(`${key}:${unit}`);\n    lines.push({ sku, name: p.name, category: 'coffee', size_label: label, grams, quantity: qty, grind, unit_price_egp: unit,\n      line_total_egp: unit * qty, price_key: key, custom_rule: rule });\n  });\n\n  const f = requests.fulfillment || {};\n  const method = String(f.method || '').toLowerCase();\n  let fulfillment = null; let fee = 0; let zoneProblem = null;\n  if (method === 'pickup') {\n    const b = String(f.branch_code || '').toUpperCase();\n    if (!BRANCHES[b]) errors.push('pickup needs branch_code BR-ZAM (Bunn Zamalek) or BR-HEL (Bunn Heliopolis)');\n    else { fulfillment = { method, branch_code: b, branch_name: BRANCHES[b], neighborhood: null, address: null, eta: null }; fp.push('PICKUP:0'); }\n  } else if (method === 'delivery') {\n    const want = String(f.neighborhood || '').trim().toLowerCase().replace(/^el[\\s-]+/, '');\n    const z = book.zones.find((x) => x.neighborhood.toLowerCase() === want || x.aliases.includes(want));\n    if (!z || !z.active) {\n      zoneProblem = { code: 'zone_not_covered', neighborhood: f.neighborhood, pickup_branches: BRANCHES };\n      errors.push(`delivery is not available to \"${f.neighborhood || '(missing neighborhood)'}\"; offer branch pickup`);\n    } else {\n      fee = z.fee_egp;\n      fulfillment = { method, branch_code: z.serving_branch, branch_name: BRANCHES[z.serving_branch], neighborhood: z.neighborhood,\n        address: String(f.address || '').trim() || null, eta: z.eta, zone_key: z.key };\n      fp.push(`${z.key}:${z.fee_egp}`);\n    }\n  } else {\n    errors.push('fulfillment.method must be \"pickup\" or \"delivery\"');\n  }\n  if (errors.length) return { ok: false, errors, zone_problem: zoneProblem };\n  const subtotal = lines.reduce((s, l) => s + l.line_total_egp, 0);\n  return { ok: true, quote: {\n    currency: 'EGP', lines, subtotal_egp: subtotal, delivery_fee_egp: fee, total_egp: subtotal + fee, fulfillment,\n    payment: method === 'delivery' ? 'Pay on delivery (cash or card)' : 'Pay on pickup (cash or card)',\n    requests: { items, fulfillment: f }, price_fingerprint: fp.join('|'), priced_at: new Date().toISOString(), price_source: 'airtable',\n  } };\n}\n\nconst draft = $json.r;\nif (!draft || !draft.found) return [{ json: { ok: false, errors: ['No draft with that reference belongs to this customer.'], status: 'not_found' } }];\nconst book = $('Get Live Prices & Zones (Airtable)').first().json;\nconst fresh = computeQuote(draft.quote.requests, book);\nif (!fresh.ok) return [{ json: { ok: false, status: 'price_unavailable', errors: fresh.errors } }];\n// keep the address the customer gave; it is part of the draft request\nreturn [{ json: { ok: true, draft, fresh_quote: fresh.quote } }];"
+      },
+      "id": "b564dc96-1a6f-4420-a273-ee162c80bb62",
+      "name": "Re-price Draft With Live Prices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "eb858066-7c5d-4aec-a560-9f37d9f518ca",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a8945752-8725-4a3e-acd5-59e39d646d2b",
+      "name": "Re-price OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({ tool: \"confirm_order_draft\", transaction: { status: $json.status, errors: $json.errors }, email: { requested: false } }) }}",
+        "options": {}
+      },
+      "id": "5b8a7338-d493-4489-ae6b-4ac6c605bae7",
+      "name": "Return Re-price Problem",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1360,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.confirm_order($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ customer_id: $('Order Tool Input').first().json.customer_id, draft_ref: $('Order Tool Input').first().json.draft_ref, revision: $('Order Tool Input').first().json.draft_revision, turn_id: $('Order Tool Input').first().json.turn_id, confirm_signal: $('Order Tool Input').first().json.confirm_signal === true, fresh_quote: $json.fresh_quote, old_total_egp: $json.draft.quote.total_egp, notify_email: $('Order Tool Input').first().json.notify_email || null }) ] }}"
+        }
+      },
+      "id": "5965dbae-50dc-4f82-a546-173691405c3e",
+      "name": "Confirm Order (one PostgreSQL transaction)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1360,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8aa3eba3-dd87-4a7d-a4d3-aa15f1f1b0bc",
+              "leftValue": "={{ ['confirmed','already_confirmed'].includes($json.r.status) && !!$json.r.notify_group }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3819a37d-c9b4-45b0-a79b-17e40e58589c",
+      "name": "Email Queued?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bunnWfNotify0001",
+          "mode": "list",
+          "cachedResultName": "Bunn-Notification-Dispatcher",
+          "cachedResultUrl": "/workflow/bunnWfNotify0001"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "event_key": "={{ $json.r.notify_group }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "event_key",
+              "displayName": "event_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "878c34b2-b078-4d3c-a9cc-685bd7c7a5bc",
+      "name": "Send Confirmation Email Now",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1800,
+        160
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "function notifyOutcome(tx, input) {\n  // input = output of the dispatcher call (bunn.notification_status for the group) or the transaction itself if no call happened\n  const requested = tx.customer_email_requested === true;\n  const st = input && input.status ? input.status : null;\n  const failedCall = !!(input && input.error);\n  return {\n    customer_email: requested\n      ? { requested: true, email_sent: !!(st && st.email_sent), status: st ? st.status : (failedCall ? 'queued_for_retry' : 'unknown'),\n          recipient: st ? st.recipient : undefined, note: st && st.email_sent ? undefined : 'Queued in the outbox; it will be retried automatically.' }\n      : { requested: false, note: 'Customer did not ask for an email confirmation. Confirm in this chat only.' },\n    staff_notified: !!(st && st.staff_notified),\n  };\n}\n\n// Combines the transaction outcome with the (separate) email outcome\nconst input = $input.first().json;\nconst tx = $('Confirm Order (one PostgreSQL transaction)').first().json.r;\nreturn [{ json: { tool: 'confirm_order_draft', transaction: tx, ...notifyOutcome(tx, input),\n  reporting_rule: 'State the transaction outcome first. Mention the customer email only if customer_email.requested is true. You may say the team has been notified to prepare it when staff_notified is true.' } }];"
+      },
+      "id": "99676919-92d0-467a-a719-8cc08da6b99b",
+      "name": "Report Order + Email Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Order Tool Input": {
+      "main": [
+        [
+          {
+            "node": "Get Live Prices & Zones (Airtable)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Live Prices & Zones (Airtable)": {
+      "main": [
+        [
+          {
+            "node": "Route Order Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Order Action": {
+      "main": [
+        [
+          {
+            "node": "Match Delivery Zone",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compute Quote From Live Prices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load Owned Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Quote From Live Prices": {
+      "main": [
+        [
+          {
+            "node": "Quote Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save Draft (PostgreSQL)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Quote Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Draft (PostgreSQL)": {
+      "main": [
+        [
+          {
+            "node": "Format Draft Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Owned Draft": {
+      "main": [
+        [
+          {
+            "node": "Re-price Draft With Live Prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-price Draft With Live Prices": {
+      "main": [
+        [
+          {
+            "node": "Re-price OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-price OK?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Order (one PostgreSQL transaction)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Re-price Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Order (one PostgreSQL transaction)": {
+      "main": [
+        [
+          {
+            "node": "Email Queued?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Queued?": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email Now",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Order + Email Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Email Now": {
+      "main": [
+        [
+          {
+            "node": "Report Order + Email Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Delivery zones, deterministic quotes, persistent drafts and atomic order confirmation."
+  },
+  "tags": []
+}

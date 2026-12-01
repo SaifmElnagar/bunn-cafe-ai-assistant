@@ -1,0 +1,447 @@
+{
+  "name": "Bunn-Notion-Index-Page",
+  "id": "bunnWfNotionPage",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Safe replacement\n1. **Begin** – fingerprint (sha256) computed in Postgres. Unchanged or older content is skipped.\n2. **Embed + Stage** – chunks go into a *staging* version that search cannot see.\n3. **Activate** – one atomic switch of `kb_documents.active_version_id`, refused if a newer version is already active.\n\nAny failure → version marked `failed`; the previous version stays live.",
+        "height": 260,
+        "width": 640,
+        "color": 5
+      },
+      "id": "39162866-69cc-4bd5-aead-e534399a1300",
+      "name": "Note: safe replacement",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -330
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Embedding model **text-embedding-3-small**, 1536 dims — identical in *Bunn-Tool-Knowledge-Search*. The DB column is vector(1536) and search filters on the model name.",
+        "height": 140,
+        "width": 340,
+        "color": 6
+      },
+      "id": "6ffb354a-3006-4eac-a89c-e792ff2abaca",
+      "name": "Note: embeddings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "page_id",
+              "type": "string"
+            },
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "source_url",
+              "type": "string"
+            },
+            {
+              "name": "last_edited_time",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "6967522d-bcf0-4725-a7c7-ac224ad936de",
+      "name": "When Called: Index One Notion Page",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apiKey",
+        "resource": "block",
+        "operation": "getAll",
+        "blockId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.page_id }}"
+        },
+        "returnAll": true,
+        "fetchNestedBlocks": true,
+        "simplifyOutput": false
+      },
+      "id": "f5b22ee6-62a1-465d-a6dd-b8456a444fa4",
+      "name": "Notion: Get All Page Blocks (nested)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Converts Notion blocks (with nested children, in document order) into sections that keep their heading and clause ID.\nconst meta = $('When Called: Index One Notion Page').first().json;\nconst blocks = $input.all().map((i) => i.json).filter((b) => b && b.type);\nconst rich = (arr) => (arr || []).map((t) => t.plain_text ?? (t.text && t.text.content) ?? '').join('');\nconst textOf = (b) => {\n  const v = b[b.type] || {};\n  if (b.type === 'table_row') return (v.cells || []).map((c) => rich(c)).join(' | ');\n  if (b.type === 'child_page' || b.type === 'child_database') return '';\n  return rich(v.rich_text || v.text);\n};\nconst CLAUSE = /\\b([A-Z]{2,3}-\\d+(?:\\.\\d+)*)\\b/g;\nconst head = ['', '', ''];\nconst sections = [];\nlet cur = null;\nconst open = () => {\n  const path = head.filter(Boolean).join(' > ') || meta.title;\n  const ids = path.match(CLAUSE) || [];\n  cur = { section: path, clause_id: ids.length ? ids[ids.length - 1] : '', lines: [] };\n  sections.push(cur);\n};\nconst policies = [];\nfor (const b of blocks) {\n  const t = b.type;\n  const text = textOf(b).trim();\n  if (t === 'heading_1' || t === 'heading_2' || t === 'heading_3') {\n    const lvl = Number(t.slice(-1));\n    head[lvl - 1] = text; for (let k = lvl; k < 3; k++) head[k] = '';\n    open(); continue;\n  }\n  if (!text) continue;\n  if (!cur) open();\n  let line = text;\n  if (['bulleted_list_item', 'numbered_list_item', 'to_do', 'toggle'].includes(t)) line = '- ' + text;\n  if (t === 'quote' || t === 'callout') line = '> ' + text;\n  if (b.parent_id && b.parent_id !== meta.page_id && !line.startsWith('  ')) line = '  ' + line;   // nested content\n  cur.lines.push(line);\n  // tolerate markdown escaping (reschedule\\_deadline\\_hours) that Notion may add when content is pasted or converted\n  const m = text.replace(/\\\\(?=[_*])/g, '').match(/^Policy value:\\s*([a-z0-9_]+)\\s*=\\s*([^\\s]+)\\s*$/i);\n  if (m) policies.push({ key: m[1].toLowerCase(), value: m[2], clause_id: cur.clause_id, section: cur.section });\n}\nconst MAX = 1400;\nconst chunks = [];\nfor (const s of sections) {\n  if (!s.lines.length) continue;\n  let buf = [];\n  const flush = () => {\n    if (!buf.length) return;\n    const content = `${s.section}\\n${buf.join('\\n')}`;\n    chunks.push({ chunk_no: chunks.length + 1, section: s.section, clause_id: s.clause_id, content,\n      embed_text: `Guide: ${meta.title}\\nSection: ${s.section}${s.clause_id ? `\\nClause: ${s.clause_id}` : ''}\\n\\n${buf.join('\\n')}` });\n    buf = [];\n  };\n  for (const l of s.lines) { if ((buf.join('\\n') + l).length > MAX) flush(); buf.push(l); }\n  flush();\n}\nconst content_text = sections.map((s) => `## ${s.section}\\n${s.lines.join('\\n')}`).join('\\n\\n').replace(/[ \\t]+/g, ' ').trim();\nreturn [{ json: { page_id: meta.page_id, title: meta.title, source_url: meta.source_url, last_edited_time: meta.last_edited_time,\n  content_text, chunks, policies, block_count: blocks.length } }];"
+      },
+      "id": "24da418c-ebee-40a1-a535-06281c536f81",
+      "name": "Build Sections & Chunks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.kb_begin_version($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ page_id: $json.page_id, title: $json.title, source_url: $json.source_url, source_edited_at: $json.last_edited_time, content_text: $json.content_text, embedding_model: 'text-embedding-3-small' }) ] }}"
+        }
+      },
+      "id": "089ea473-280c-412a-acf2-bf3ffd2537e4",
+      "name": "Begin Staging Version",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b1af1091-ae42-4702-addd-1273cf2af1dc",
+              "leftValue": "={{ $json.r.skip }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "04715613-0f4b-4f28-a705-f7d2b8ce37db",
+      "name": "Changed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "outcome",
+              "value": "skipped",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "reason",
+              "value": "={{ $json.r.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "title",
+              "value": "={{ $('Build Sections & Chunks').first().json.title }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc99228b-4780-4dd8-aa95-2cb7ffb55e6e",
+      "name": "Skipped (unchanged or older)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'text-embedding-3-small', dimensions: 1536, input: $('Build Sections & Chunks').first().json.chunks.map(c => c.embed_text) }) }}",
+        "options": {}
+      },
+      "id": "97abd94d-0628-43e5-afac-4e2762a67390",
+      "name": "OpenAI: Embed Chunks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -20
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const page = $('Build Sections & Chunks').first().json;\nconst data = ($json.data || []).sort((a, b) => a.index - b.index);\nif (data.length !== page.chunks.length) throw new Error(`Embedding count ${data.length} does not match chunk count ${page.chunks.length}`);\nconst chunks = page.chunks.map((c, i) => ({ chunk_no: c.chunk_no, section: c.section, clause_id: c.clause_id, content: c.content,\n  embedding: JSON.stringify(data[i].embedding) }));\nreturn [{ json: { version_id: $('Begin Staging Version').first().json.r.version_id, chunks, policies: page.policies } }];"
+      },
+      "id": "fa826e71-895a-4272-acda-9a8f9d7fb59e",
+      "name": "Attach Embeddings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        -20
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.kb_stage_chunks($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json) ] }}"
+        }
+      },
+      "id": "d1503836-bb82-4e37-ab1e-e9eae4b6d714",
+      "name": "Stage Chunks (not yet searchable)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1540,
+        -20
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.kb_activate_version($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ version_id: $('Begin Staging Version').first().json.r.version_id }) ] }}"
+        }
+      },
+      "id": "abe14edc-65b5-4edd-a71c-aafcec98825f",
+      "name": "Activate Version (atomic switch)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1760,
+        -20
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { page_id: $('Build Sections & Chunks').first().json.page_id, title: $('Build Sections & Chunks').first().json.title,\n  outcome: 'activated', activation: $json.r } }];"
+      },
+      "id": "80ec3350-82b2-4a1b-a2b7-82f4b27bc2a6",
+      "name": "Index Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.kb_fail_version($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ version_id: $('Begin Staging Version').first().json.r.version_id, error: JSON.stringify($json.error || $json).slice(0, 900) }) ] }}"
+        }
+      },
+      "id": "8d3533f3-a163-432d-af1e-b964101cf29f",
+      "name": "Mark Version Failed (previous stays live)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1760,
+        220
+      ],
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "When Called: Index One Notion Page": {
+      "main": [
+        [
+          {
+            "node": "Notion: Get All Page Blocks (nested)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion: Get All Page Blocks (nested)": {
+      "main": [
+        [
+          {
+            "node": "Build Sections & Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Sections & Chunks": {
+      "main": [
+        [
+          {
+            "node": "Begin Staging Version",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin Staging Version": {
+      "main": [
+        [
+          {
+            "node": "Changed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Changed?": {
+      "main": [
+        [
+          {
+            "node": "OpenAI: Embed Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skipped (unchanged or older)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI: Embed Chunks": {
+      "main": [
+        [
+          {
+            "node": "Attach Embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Version Failed (previous stays live)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Embeddings": {
+      "main": [
+        [
+          {
+            "node": "Stage Chunks (not yet searchable)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Version Failed (previous stays live)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stage Chunks (not yet searchable)": {
+      "main": [
+        [
+          {
+            "node": "Activate Version (atomic switch)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Version Failed (previous stays live)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Activate Version (atomic switch)": {
+      "main": [
+        [
+          {
+            "node": "Index Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Version Failed (previous stays live)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Indexes ONE Notion page into pgvector with staging + atomic activation."
+  },
+  "tags": []
+}

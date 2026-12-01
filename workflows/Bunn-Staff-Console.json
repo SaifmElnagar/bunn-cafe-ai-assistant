@@ -1,0 +1,200 @@
+{
+  "name": "Bunn-Staff-Console",
+  "id": "bunnWfStaffCons1",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Return a case to automation\n1. Edit **Ticket To Return** (ticket_ref, staff_note).\n2. Click *Execute workflow*.\nThe ticket is resolved, the order/booking lock is removed, and the customer gets a Telegram message.",
+        "height": 200,
+        "width": 480,
+        "color": 4
+      },
+      "id": "cf351c23-f26f-4c10-a272-77df26b07535",
+      "name": "Note: staff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "ccb6b30f-79dc-4bec-aeec-f927c8acca3b",
+      "name": "Staff: Run Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "ticket_ref",
+              "value": "BN-TCK-000001",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "staff_note",
+              "value": "Checked by our team. You can continue with the assistant as usual.",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "notify_customer",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "60eb0f2d-e602-4bf2-ab74-d237b4ec1fa9",
+      "name": "Ticket To Return",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.return_to_automation($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ ticket_ref: $json.ticket_ref, staff_note: $json.staff_note }) ] }}"
+        }
+      },
+      "id": "df1300f9-b0df-4441-a4c2-88c062bd6310",
+      "name": "Resolve Ticket (return to automation)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d548a3cd-4fe1-4520-a127-b80525c4269a",
+              "leftValue": "={{ $json.r.status === 'returned_to_automation' && $json.r.channel === 'telegram' && $('Ticket To Return').first().json.notify_customer }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "700b7923-6b0b-43d4-aaaa-22a359343c49",
+      "name": "Notify Customer On Telegram?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.r.chat_id }}",
+        "text": "=Update on your case {{ $json.r.ticket_ref }}: {{ $json.r.staff_note }}",
+        "replyMarkup": "none",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c75c0e3b-2e59-4388-a1f7-f53de7db6c50",
+      "name": "Telegram: Tell Customer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "Staff: Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Ticket To Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket To Return": {
+      "main": [
+        [
+          {
+            "node": "Resolve Ticket (return to automation)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Ticket (return to automation)": {
+      "main": [
+        [
+          {
+            "node": "Notify Customer On Telegram?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Customer On Telegram?": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Tell Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Staff tool: return a ticket to automation and notify the customer."
+  },
+  "tags": []
+}

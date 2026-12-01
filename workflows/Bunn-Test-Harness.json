@@ -1,0 +1,1131 @@
+{
+  "name": "Bunn-Test-Harness",
+  "id": "bunnWfTestHarnes",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Test harness\nSet **action** in *Choose Test Action*, then *Execute workflow*.\n- `customer_b_propose` – demo customer B (Laila) gets a booking proposal for `slot_id`\n- `customer_b_confirm` – Laila explicitly confirms her open proposal (last-seat race)\n- `replay_last_booking_confirmation` – re-sends the latest successful booking confirmation (must return the same reference)\n- `email_outage_on` / `email_outage_off` – simulate Gmail failure\n- `retry_due_emails` – run the dispatcher now\n- `fill_slot` – fill `slot_id` completely (scenario 5)",
+        "height": 280,
+        "width": 620,
+        "color": 4
+      },
+      "id": "64a03c76-0a49-49e9-a09c-4e1fb124fef6",
+      "name": "Note: harness",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "52c27ac8-be16-40b5-af52-f36235124f9e",
+      "name": "Run Test Action",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "h1",
+              "name": "action",
+              "value": "customer_b_propose",
+              "type": "string"
+            },
+            {
+              "id": "h2",
+              "name": "slot_id",
+              "value": "SES-HB-ZAM-A",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "55749bf4-ac1b-4bbe-a2da-5c4034488053",
+      "name": "Choose Test Action",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "15c45b8d-5f04-4b29-a821-c49cc6a878ef",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "customer_b_propose"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "customer_b_propose"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a2fd1aa9-2fc7-494b-a353-45f1c933fab2",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "customer_b_confirm"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "customer_b_confirm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "65c2d5a8-ae42-468a-a17f-c922484780b3",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "replay_last_booking_confirmation"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "replay_last_booking_confirmation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "55934531-2769-4cb7-a262-a5c6d61d17f1",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "email_outage_on"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email_outage_on"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0381e9ad-4815-43f9-a22e-2e7b91c55dfc",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "email_outage_off"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email_outage_off"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0c5e5213-c47f-4b86-adac-2cb1122ecd91",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "retry_due_emails"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "retry_due_emails"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7a6c81fc-37a9-475f-a66b-4f59430a70b2",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "fill_slot"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "fill_slot"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5a6127c9-19ce-495e-af7e-b62655153f3d",
+      "name": "Route Test Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT customer_id::text AS customer_id FROM bunn.customer_identities WHERE channel = 'telegram' AND external_user_id = '900000002';",
+        "options": {}
+      },
+      "id": "e9501c6d-3efb-41b0-abc4-d99b67b0ae52",
+      "name": "Customer B Identity",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = Date.now();\nreturn [{ json: { customer_id: $json.customer_id, turn_quote: t, turn_confirm: t + 1 } }];"
+      },
+      "id": "f881ec41-db70-4202-a8b8-a1b6cb2a1e51",
+      "name": "Customer B Turn",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bunnWfTraining01",
+          "mode": "list",
+          "cachedResultName": "Bunn-Tool-Training",
+          "cachedResultUrl": "/workflow/bunnWfTraining01"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "save_booking_proposal",
+            "customer_id": "={{ $json.customer_id }}",
+            "conversation_id": "",
+            "turn_id": "={{ $json.turn_quote }}",
+            "confirm_signal": false,
+            "slot_id": "={{ $('Choose Test Action').first().json.slot_id }}",
+            "seats": 1,
+            "notify_email": "laila.demo@example.com"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "turn_id",
+              "displayName": "turn_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "confirm_signal",
+              "displayName": "confirm_signal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            },
+            {
+              "id": "audience",
+              "displayName": "audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "branch_code",
+              "displayName": "branch_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "offering_id",
+              "displayName": "offering_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "seats",
+              "displayName": "seats",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "notify_email",
+              "displayName": "notify_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "proposal_ref",
+              "displayName": "proposal_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "proposal_revision",
+              "displayName": "proposal_revision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "booking_ref",
+              "displayName": "booking_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "target_slot_id",
+              "displayName": "target_slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "62e89b1f-e945-4f12-ad56-1623bd33a72f",
+      "name": "Customer B: Save Proposal",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bp.customer_id::text AS customer_id, bp.ref, bp.revision, bp.quoted_turn_id + 1 AS confirm_turn FROM bunn.booking_proposals bp JOIN bunn.customer_identities ci ON ci.customer_id = bp.customer_id WHERE ci.channel = 'telegram' AND ci.external_user_id = '900000002' AND bp.kind = 'new' AND bp.status = 'open' ORDER BY bp.updated_at DESC LIMIT 1;",
+        "options": {}
+      },
+      "id": "2eb4259c-5222-4ae8-aa69-7e8a4ec77aeb",
+      "name": "Customer B Open Proposal",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bunnWfTraining01",
+          "mode": "list",
+          "cachedResultName": "Bunn-Tool-Training",
+          "cachedResultUrl": "/workflow/bunnWfTraining01"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "confirm_booking",
+            "customer_id": "={{ $json.customer_id }}",
+            "conversation_id": "",
+            "turn_id": "={{ Number($json.confirm_turn) }}",
+            "confirm_signal": true,
+            "proposal_ref": "={{ $json.ref }}",
+            "proposal_revision": "={{ Number($json.revision) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "turn_id",
+              "displayName": "turn_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "confirm_signal",
+              "displayName": "confirm_signal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            },
+            {
+              "id": "audience",
+              "displayName": "audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "branch_code",
+              "displayName": "branch_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "offering_id",
+              "displayName": "offering_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "seats",
+              "displayName": "seats",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "notify_email",
+              "displayName": "notify_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "proposal_ref",
+              "displayName": "proposal_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "proposal_revision",
+              "displayName": "proposal_revision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "booking_ref",
+              "displayName": "booking_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "target_slot_id",
+              "displayName": "target_slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a0fa52d2-751f-4e57-adb9-f41e03e42a3b",
+      "name": "Customer B: Confirm Proposal",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        940,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT customer_id::text AS customer_id, ref, revision, quoted_turn_id + 1 AS replay_turn, result_ref FROM bunn.booking_proposals WHERE kind = 'new' AND status = 'confirmed' ORDER BY updated_at DESC LIMIT 1;",
+        "options": {}
+      },
+      "id": "18bec279-1a92-428d-a4b7-ddb18d68aa48",
+      "name": "Latest Confirmed Booking Proposal",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bunnWfTraining01",
+          "mode": "list",
+          "cachedResultName": "Bunn-Tool-Training",
+          "cachedResultUrl": "/workflow/bunnWfTraining01"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "confirm_booking",
+            "customer_id": "={{ $json.customer_id }}",
+            "conversation_id": "",
+            "turn_id": "={{ Number($json.replay_turn) }}",
+            "confirm_signal": true,
+            "proposal_ref": "={{ $json.ref }}",
+            "proposal_revision": "={{ Number($json.revision) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "turn_id",
+              "displayName": "turn_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "confirm_signal",
+              "displayName": "confirm_signal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            },
+            {
+              "id": "audience",
+              "displayName": "audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "branch_code",
+              "displayName": "branch_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "offering_id",
+              "displayName": "offering_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "seats",
+              "displayName": "seats",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "notify_email",
+              "displayName": "notify_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "proposal_ref",
+              "displayName": "proposal_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "proposal_revision",
+              "displayName": "proposal_revision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "booking_ref",
+              "displayName": "booking_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "target_slot_id",
+              "displayName": "target_slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c620cf0f-e658-4e91-abea-ceab2ca06778",
+      "name": "Replay Confirmation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        940,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE bunn.settings SET value = 'true' WHERE key = 'simulate_email_failure' RETURNING key, value;",
+        "options": {}
+      },
+      "id": "da49b867-46a7-475c-ab01-fff069c5a3a9",
+      "name": "Email Outage ON",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE bunn.settings SET value = 'false' WHERE key IN ('simulate_email_failure','simulate_email_ambiguous') RETURNING key, value;",
+        "options": {}
+      },
+      "id": "e318a419-2cc3-4888-a715-9a3c60a57d93",
+      "name": "Email Outage OFF",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        190
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE bunn.notification_outbox SET next_attempt_at = now() WHERE status IN ('pending','failed') RETURNING event_key, status, attempts;",
+        "options": {}
+      },
+      "id": "13d419aa-cea7-4155-adaa-338df6fcad7d",
+      "name": "Make Failed Emails Due Now",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        340
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bunnWfNotify0001",
+          "mode": "list",
+          "cachedResultName": "Bunn-Notification-Dispatcher",
+          "cachedResultUrl": "/workflow/bunnWfNotify0001"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "event_key": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "event_key",
+              "displayName": "event_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "db2f3560-89b3-498f-aae1-df3eba8fb503",
+      "name": "Run Dispatcher Now",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        940,
+        340
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.demo_fill_slot($1) AS slot;",
+        "options": {
+          "queryReplacement": "={{ [ $('Choose Test Action').first().json.slot_id ] }}"
+        }
+      },
+      "id": "ea1002b9-f30d-4915-a250-a1f8e355f648",
+      "name": "Fill Slot Completely",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        490
+      ]
+    }
+  ],
+  "connections": {
+    "Run Test Action": {
+      "main": [
+        [
+          {
+            "node": "Choose Test Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose Test Action": {
+      "main": [
+        [
+          {
+            "node": "Route Test Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Test Action": {
+      "main": [
+        [
+          {
+            "node": "Customer B Identity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Customer B Open Proposal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Latest Confirmed Booking Proposal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Outage ON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Outage OFF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Make Failed Emails Due Now",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fill Slot Completely",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer B Identity": {
+      "main": [
+        [
+          {
+            "node": "Customer B Turn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer B Turn": {
+      "main": [
+        [
+          {
+            "node": "Customer B: Save Proposal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer B Open Proposal": {
+      "main": [
+        [
+          {
+            "node": "Customer B: Confirm Proposal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Latest Confirmed Booking Proposal": {
+      "main": [
+        [
+          {
+            "node": "Replay Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make Failed Emails Due Now": {
+      "main": [
+        [
+          {
+            "node": "Run Dispatcher Now",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Deterministic helpers for the acceptance tests (customer B, replays, outages, slot filling)."
+  },
+  "tags": []
+}

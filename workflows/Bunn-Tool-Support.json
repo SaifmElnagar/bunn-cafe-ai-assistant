@@ -1,0 +1,345 @@
+{
+  "name": "Bunn-Tool-Support",
+  "id": "bunnWfSupport001",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Human handoff\n`bunn.create_ticket()` creates `BN-TCK-…`, links the order/booking (only if owned by this customer), marks it **under human review** (automation refuses to change it) and queues a staff email.\n\n**Return to automation**: run *Bunn-Staff-Console* (or `SELECT bunn.return_to_automation(…)`).",
+        "height": 240,
+        "width": 600,
+        "color": 5
+      },
+      "id": "aef8bab0-f02f-4e69-a268-0b6323f1eb85",
+      "name": "Note: handoff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action",
+              "type": "string"
+            },
+            {
+              "name": "customer_id",
+              "type": "string"
+            },
+            {
+              "name": "conversation_id",
+              "type": "string"
+            },
+            {
+              "name": "summary",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "order_ref",
+              "type": "string"
+            },
+            {
+              "name": "booking_ref",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "fd35e7d8-2984-44e0-a3eb-39abbe548bee",
+      "name": "Support Tool Input",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8a69393d-da27-4a02-a07e-177b8b637006",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "list_my_records"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "list_my_records"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "39712c9e-036c-43ab-a13f-8e4e8b109282",
+                    "leftValue": "={{ $json.action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "create_handoff_ticket"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create_handoff_ticket"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "10f3c4a3-1af4-4b2f-a7dc-aec14ee839ac",
+      "name": "Route Support Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.list_my_records($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ customer_id: $json.customer_id }) ] }}"
+        }
+      },
+      "id": "481a54b6-642a-48f1-ae9a-165304669af7",
+      "name": "List My Orders & Bookings (owner only)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT bunn.create_ticket($1::jsonb) AS r;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ customer_id: $json.customer_id, conversation_id: $json.conversation_id, summary: $json.summary, reason: $json.reason || \"other\", order_ref: $json.order_ref || null, booking_ref: $json.booking_ref || null }) ] }}"
+        }
+      },
+      "id": "127d2121-6f08-4588-a3fd-86d055b10ea6",
+      "name": "Create Ticket & Mark Under Review",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4b4edecd-e7ab-46bb-a532-1563e406eee7",
+              "leftValue": "={{ !!$json.r.notify_group }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e77b5bc6-beb5-44d8-a62c-1b854e2d203f",
+      "name": "Email To Staff?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bunnWfNotify0001",
+          "mode": "list",
+          "cachedResultName": "Bunn-Notification-Dispatcher",
+          "cachedResultUrl": "/workflow/bunnWfNotify0001"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "event_key": "={{ $json.r.notify_group }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "event_key",
+              "displayName": "event_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "22646255-ec71-4875-a948-4787f7604d03",
+      "name": "Notify Staff Now",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        940,
+        40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst tx = $('Create Ticket & Mark Under Review').first().json.r;\nlet staff_notified = tx.notify_group ? 'unknown' : 'not_applicable';\nif (input.status) staff_notified = input.status.staff_notified ? 'email_sent' : 'queued_for_retry';\nif (input.error) staff_notified = 'queued_for_retry';\nreturn [{ json: { action: $('Support Tool Input').first().json.action, result: tx, staff_notified } }];"
+      },
+      "id": "c0648c24-089b-4aae-a24d-62993f7c52a2",
+      "name": "Report Ticket Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Support Tool Input": {
+      "main": [
+        [
+          {
+            "node": "Route Support Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Support Action": {
+      "main": [
+        [
+          {
+            "node": "List My Orders & Bookings (owner only)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Ticket & Mark Under Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Ticket & Mark Under Review": {
+      "main": [
+        [
+          {
+            "node": "Email To Staff?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email To Staff?": {
+      "main": [
+        [
+          {
+            "node": "Notify Staff Now",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Ticket Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Staff Now": {
+      "main": [
+        [
+          {
+            "node": "Report Ticket Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "After-sales lookups (owner only) and human handoff tickets."
+  },
+  "tags": []
+}

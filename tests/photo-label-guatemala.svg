@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+  <!-- Demo coffee bag label for acceptance test 1. Open in a browser, take a screenshot or photo, send it to the bot. -->
+  <rect width="600" height="800" fill="#e9dfcf"/>
+  <rect x="60" y="60" width="480" height="680" rx="24" fill="#3b2a20"/>
+  <rect x="90" y="150" width="420" height="500" rx="12" fill="#f6efe3"/>
+  <text x="300" y="120" font-family="Georgia, serif" font-size="40" fill="#f6efe3" text-anchor="middle">BUNN</text>
+  <text x="300" y="220" font-family="Georgia, serif" font-size="34" fill="#3b2a20" text-anchor="middle">Guatemala</text>
+  <text x="300" y="265" font-family="Georgia, serif" font-size="34" fill="#3b2a20" text-anchor="middle">Huehuetenango</text>
+  <text x="300" y="320" font-family="Arial, sans-serif" font-size="22" fill="#6b4f3a" text-anchor="middle">Single origin · Washed</text>
+  <text x="300" y="360" font-family="Arial, sans-serif" font-size="22" fill="#6b4f3a" text-anchor="middle">Medium roast</text>
+  <text x="300" y="430" font-family="Arial, sans-serif" font-size="20" fill="#3b2a20" text-anchor="middle">TASTING NOTES</text>
+  <text x="300" y="470" font-family="Arial, sans-serif" font-size="26" fill="#3b2a20" text-anchor="middle">Chocolate · Toffee · Orange</text>
+  <text x="300" y="560" font-family="Arial, sans-serif" font-size="20" fill="#6b4f3a" text-anchor="middle">Whole bean · 250 g</text>
+  <text x="300" y="600" font-family="Arial, sans-serif" font-size="16" fill="#6b4f3a" text-anchor="middle">Roasted in Cairo</text>
+</svg>
